@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PromptForge Pro — Visual Engine</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#050508; --surface:#0d0d16; --card:#11111d; --border:#1e1e30;
+  --accent:#00ffcc; --accent2:#8a2be2; --text:#f0f0f5; --muted:#62627a;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;scroll-behavior: smooth;}
+
+#nav{position:fixed;top:0;width:100%;height:40px;background:rgba(5,5,8,0.95);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 20px;z-index:100;backdrop-filter:blur(10px);}
+.status{font-family:'Space Mono';font-size:10px;color:var(--accent);text-transform:uppercase;letter-spacing:1px;}
+
+.container{max-width:900px;margin:0 auto;padding:100px 24px 60px;}
+
+header{text-align:center;margin-bottom:50px;}
+h1{font-family:'Bebas Neue',sans-serif;font-size:90px;line-height:0.8;background:linear-gradient(180deg,#fff, var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+
+/* SELECCIÓN DE IA */
+.ai-box{display:grid;grid-template-columns:repeat(auto-fit, minmax(140px, 1fr));gap:12px;margin-bottom:30px;}
+.ai-opt{padding:15px;background:var(--surface);border:1px solid var(--border);color:var(--muted);cursor:pointer;font-family:'Space Mono';font-size:11px;text-align:center;transition:0.3s;border-radius:4px;}
+.ai-opt.active{border-color:var(--accent);color:var(--accent);background:rgba(0,255,204,0.05);box-shadow:0 0 20px rgba(0,255,204,0.1);}
+
+/* CARD PRINCIPAL */
+.main-card{background:var(--card);border:1px solid var(--border);padding:40px;border-radius:8px;position:relative;margin-bottom:40px;}
+.main-card::before{content:'';position:absolute;top:0;left:0;width:100%;height:3px;background:linear-gradient(90deg, var(--accent2), var(--accent));}
+
+.label{font-family:'Space Mono';font-size:11px;color:var(--accent);margin-bottom:15px;display:block;letter-spacing:2px;}
+textarea{width:100%;background:#000;border:1px solid var(--border);color:#fff;padding:20px;font-size:16px;line-height:1.6;border-radius:4px;outline:none;margin-bottom:25px;resize: none;}
+
+.grid-config{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:30px;}
+select{width:100%;background:var(--surface);border:1px solid var(--border);color:var(--text);padding:14px;border-radius:4px;outline:none;}
+
+/* BOTÓN */
+.btn-forge{width:100%;padding:22px;background:var(--accent);color:#000;border:none;font-family:'Bebas Neue';font-size:28px;letter-spacing:3px;cursor:pointer;transition:0.2s;border-radius:4px;}
+.btn-forge:hover{filter:brightness(1.1);transform:translateY(-2px);}
+
+/* --- SECCIÓN DE RESULTADO (ABAJO) --- */
+.result-section{display:none;margin-top:60px;animation: fadeIn 0.5s ease forwards;}
+@keyframes fadeIn { from{opacity:0; transform:translateY(20px);} to{opacity:1; transform:translateY(0);} }
+
+.result-header{display:flex;align-items:center;gap:10px;margin-bottom:15px;font-family:'Space Mono';font-size:12px;color:var(--accent2);}
+.prompt-viewer{background:#000;border:1px solid var(--accent2);padding:25px;border-radius:4px;font-family:'Space Mono', monospace;font-size:13px;line-height:1.7;color:#b8b8d0;white-space:pre-wrap;position:relative;overflow:hidden;}
+.prompt-viewer::after{content:'OUTPUT GENERATED';position:absolute;top:5px;right:10px;font-size:8px;color:var(--accent2);opacity:0.5;}
+
+#msg{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:var(--accent);color:#000;padding:12px 25px;font-family:'Space Mono';font-size:12px;font-weight:bold;border-radius:4px;display:none;z-index:1000;}
+
+footer{text-align:center;padding:40px 0;font-family:'Space Mono';font-size:10px;color:var(--muted);letter-spacing:2px;}
+</style>
+</head>
+<body>
+
+<div id="nav">
+  <div class="status">⚡ Status: Ready to Forge</div>
+  <div class="status">Mode: Visual Output Active</div>
+</div>
+
+<div class="container">
+  <header>
+    <h1>PROMPT FORGE</h1>
+    <p style="color:var(--muted); font-size:11px; letter-spacing:4px;">VERSIÓN CON VISTA PREVIA DETALLADA</p>
+  </header>
+
+  <div class="ai-box">
+    <div class="ai-opt active" onclick="setAI(this, 'ChatGPT', 'https://chat.openai.com')">🤖 CHATGPT</div>
+    <div class="ai-opt" onclick="setAI(this, 'Gemini', 'https://gemini.google.com')">✨ GEMINI</div>
+    <div class="ai-opt" onclick="setAI(this, 'Claude', 'https://claude.ai')">🧠 CLAUDE</div>
+    <div class="ai-opt" onclick="setAI(this, 'Perplexity', 'https://www.perplexity.ai')">🔍 PERPLEXITY</div>
+  </div>
+
+  <div class="main-card">
+    <span class="label">TU IDEA O PROYECTO</span>
+    <textarea id="input-idea" rows="4" placeholder="Escribe aquí de forma libre..."></textarea>
+    
+    <div class="grid-config">
+      <div>
+        <span class="label">ROL EXPERTO</span>
+        <select id="input-role">
+          <option value="Ingeniero de Software Senior">💻 Senior Developer</option>
+          <option value="Estratega de Contenidos y SEO">✍️ Content Expert</option>
+          <option value="Consultor de Negocios Pro">💼 Business Mentor</option>
+          <option value="Diseñador UI/UX y Creativo">🎨 Creative Designer</option>
+        </select>
+      </div>
+      <div>
+        <span class="label">PROFUNDIDAD</span>
+        <select id="input-style">
+          <option value="Técnico y altamente detallado">🔬 Nivel Experto</option>
+          <option value="Pragmático y orientado a la acción">⚡ Ejecutivo</option>
+          <option value="Estructurado paso a paso">📋 Educativo</option>
+        </select>
+      </div>
+    </div>
+
+    <button class="btn-forge" onclick="forgeAndShow()">
+      FORJAR, COPIAR Y ABRIR IA
+    </button>
+  </div>
+
+  <div id="result-display" class="result-section">
+    <div class="result-header">
+      <span style="width:10px; height:10px; background:var(--accent2); border-radius:50%"></span>
+      VISTA PREVIA DEL PROMPT ESTRUCTURADO
+    </div>
+    <div id="prompt-output" class="prompt-viewer"></div>
+  </div>
+
+  <div id="msg">¡COPIADO Y REDIRIGIENDO!</div>
+  
+  <footer>PROMPTFORGE V3.0 // VISUAL ENGINE</footer>
+</div>
+
+<script>
+let currentUrl = "https://chat.openai.com";
+let currentAI = "ChatGPT";
+
+function setAI(el, name, url) {
+  document.querySelectorAll('.ai-opt').forEach(opt => opt.classList.remove('active'));
+  el.classList.add('active');
+  currentUrl = url;
+  currentAI = name;
+}
+
+function forgeAndShow() {
+  const idea = document.getElementById('input-idea').value.trim();
+  const role = document.getElementById('input-role').value;
+  const style = document.getElementById('input-style').value;
+
+  if(!idea) return alert("Ingresa una idea.");
+
+  // ESTRUCTURA AVANZADA
+  const advancedPrompt = `### ROL: ${role}
+### TAREA: ${idea}
+### INSTRUCCIONES:
+- Procesa esta solicitud de manera ética, precisa y sin sesgos.
+- Utiliza un enfoque analítico y lógico.
+- Estilo requerido: ${style}.
+### FORMATO:
+- Usa Markdown para la estructura.
+- Optimiza la respuesta para la interfaz de ${currentAI}.`;
+
+  // 1. Mostrar en la parte de abajo
+  const resultDiv = document.getElementById('result-display');
+  const outputPre = document.getElementById('prompt-output');
+  
+  outputPre.textContent = advancedPrompt;
+  resultDiv.style.display = 'block';
+
+  // 2. Hacer scroll suave hacia abajo
+  setTimeout(() => {
+    window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+  }, 100);
+
+  // 3. Copiar y Redirigir
+  navigator.clipboard.writeText(advancedPrompt).then(() => {
+    const msg = document.getElementById('msg');
+    msg.style.display = 'block';
+
+    setTimeout(() => {
+      window.open(currentUrl, '_blank');
+      msg.style.display = 'none';
+    }, 1500);
+  });
+}
+</script>
+
+</body>
+</html>
